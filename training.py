@@ -62,6 +62,8 @@ def train_with_seed(seed=42,
     bar = tqdm(total=steps, desc=f"Seed {seed}")
 
     all_metrics = []
+
+    total_reward = 0
     
     for t in range(1, steps + 1):
         # Epsilon-greedy action selection
@@ -78,6 +80,7 @@ def train_with_seed(seed=42,
         ram = env.unwrapped.ale.getRAM()
         ns = np.asarray(ns)
         done = term or trunc
+        total_reward += r
         
         # Store experience
         buf.push(state, a, r, ns, done)
@@ -90,11 +93,13 @@ def train_with_seed(seed=42,
             episode_count += 1
             state, _ = env.reset(seed=seed)
             state = np.asarray(state)
+            
 
             #if 'metrics' in info:
                 #metrics = info['metrics']
             metrics['episode'] = episode_count
-            metrics['total reward'] = info["episode"].get("r", 0)
+            metrics['total reward'] = total_reward #info["episode"].get("r", 0)
+            total_reward = 0
 
             all_metrics.append(metrics)
                 
@@ -210,6 +215,8 @@ def evaluate_agent(net,
     net.eval()
     
     eval_metrics = []
+
+    total_reward = 0
     
     for episode in tqdm(range(num_episodes), desc="Evaluation"):
         # Use different seed for each episode
@@ -237,14 +244,16 @@ def evaluate_agent(net,
                         a = int(np.argmax(q_values))
             
             state, r, term, trunc, info = env.step(a)
+            total_reward +=r
             done = term or trunc
             
-            if done and 'metrics' in info:
-                metrics = info['metrics']
-                metrics['total reward'] = info["episode"].get("r", 0)
+            if done: # and 'metrics' in info:
+                #metrics = info['metrics']
+                metrics['total reward'] = total_reward #info["episode"].get("r", 0)
                 metrics['eval_episode'] = episode
                 metrics['eval_seed'] = episode_seed
-                    
+                total_reward = 0
+
                 eval_metrics.append(metrics)
     
     net.train()
