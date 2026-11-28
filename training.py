@@ -20,6 +20,7 @@ from utils import set_seed
 import ale_py
 import gymnasium as gym
 from gymnasium.wrappers import TransformReward
+from gymnasium.wrappers.atari_preprocessing import FireResetEnv
 
 
 # In[2]:
@@ -40,7 +41,8 @@ def train_with_seed(seed=42,
     
     env = gym.wrappers.ResizeObservation(env, (84, 84)) # Resize each frame to 84x84 pixels 
     env = gym.wrappers.GrayscaleObservation(env) # Convert frames from RGB to grayscale
-    env = gym.wrappers.FrameStackObservation(env, 4) 
+    env = gym.wrappers.FireResetEnv(env)
+    env = gym.wrappers.FrameStackObservation(env, 4)     
     env = gym.wrappers.RecordEpisodeStatistics(env)
     
     # Create networ
@@ -74,10 +76,11 @@ def train_with_seed(seed=42,
             with torch.no_grad():
                 q = net(torch.tensor(state, device=device).unsqueeze(0))
                 q_values = q.squeeze(0).cpu().numpy()    
+                a = int(np.argmax(q_values))
             
         # Environment step
         ns, r, term, trunc, info = env.step(a)
-        ram = env.unwrapped.ale.getRAM()
+        #ram = env.unwrapped.ale.getRAM()
         ns = np.asarray(ns)
         done = term or trunc
         total_reward += r
@@ -91,7 +94,7 @@ def train_with_seed(seed=42,
         if done:
             metrics = {}
             episode_count += 1
-            state, _ = env.reset(seed=seed)
+            state, _ = env.reset()
             state = np.asarray(state)
             
 
@@ -128,7 +131,7 @@ def train_with_seed(seed=42,
             opt.step()
         
         # Update target network
-        if t % 10000 == 0:
+        if t % 2500 == 0:
             target.load_state_dict(net.state_dict())
         
         # Update progress bar
@@ -249,6 +252,7 @@ def evaluate_agent(net,
             
             if done: # and 'metrics' in info:
                 #metrics = info['metrics']
+                metrics = {}
                 metrics['total reward'] = total_reward #info["episode"].get("r", 0)
                 metrics['eval_episode'] = episode
                 metrics['eval_seed'] = episode_seed
