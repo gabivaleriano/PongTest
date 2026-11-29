@@ -51,9 +51,11 @@ def train_with_seed(seed=42,
     target.load_state_dict(net.state_dict())
     
     # Optimizer and buffer
-    opt = optim.RMSprop(net.parameters(), lr=0.00025, alpha=0.95, eps=0.01, momentum=0.0)
+    #opt = optim.RMSprop(net.parameters(), lr=0.00025, alpha=0.95, eps=0.01, momentum=0.0)
+    opt = optim.Adam(net.parameters(), lr=1e-4)
     buf = ReplayBuffer()
-    eps = lambda t: max(0.1, 1.0 - 0.9 * (t / 1_000_000))
+    #eps = lambda t: max(0.1, 1.0 - 0.9 * (t / 1_000_000))
+    eps = lambda t: max(0.1, 1.0 - 0.9 * (t / 200_000))
     
     state,_ = env.reset(seed=seed)
     state = np.asarray(state)
@@ -213,6 +215,7 @@ def evaluate_agent(net,
     
     env = gym.wrappers.ResizeObservation(env, (84, 84)) # Resize each frame to 84x84 pixels 
     env = gym.wrappers.GrayscaleObservation(env) # Convert frames from RGB to grayscale
+    env = FireResetEnv(env)
     env = gym.wrappers.FrameStackObservation(env, 4) 
     env = gym.wrappers.RecordEpisodeStatistics(env)
     net.eval()
