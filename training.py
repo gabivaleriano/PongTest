@@ -20,7 +20,7 @@ from utils import set_seed
 import ale_py
 import gymnasium as gym
 from gymnasium.wrappers import TransformReward
-from gymnasium.wrappers.atari_preprocessing import FireResetEnv
+from utils import FireResetEnv
 
 
 # In[2]:
@@ -41,7 +41,7 @@ def train_with_seed(seed=42,
     
     env = gym.wrappers.ResizeObservation(env, (84, 84)) # Resize each frame to 84x84 pixels 
     env = gym.wrappers.GrayscaleObservation(env) # Convert frames from RGB to grayscale
-    env = gym.wrappers.FireResetEnv(env)
+    env = FireResetEnv(env)
     env = gym.wrappers.FrameStackObservation(env, 4)     
     env = gym.wrappers.RecordEpisodeStatistics(env)
     

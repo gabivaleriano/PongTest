@@ -4,6 +4,9 @@
 # In[ ]:
 
 
+import random 
+import numpy as np
+
 class ReplayBuffer:
     def __init__(self, capacity=100000):
         self.capacity = capacity

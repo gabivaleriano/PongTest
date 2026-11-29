@@ -7,6 +7,7 @@
 import torch
 import random
 import os
+import gymnasium as gym
 
 import numpy as np
 
@@ -69,16 +70,12 @@ def compute_directional_pellet_salience(pacman_x, pacman_y, traversable_position
         C[i] = pellet_score
 
     # Normalize AFTER all actions are computed
-    remaining = C[1:]
-    #total = np.sum(C)
-    #if total > 0:
-        #C = C / total
-    #else:
+    total = np.sum(C)
+    if total > 0:
+        C = C / total
+    else:
         # Fallback: uniform over movement actions only, noop stays 0
-        #C[1:] = 1.0 / (n_actions - 1)
-    exp_vals = np.exp(remaining - np.max(remaining))  # subtract max for numerical stability
-    probs = exp_vals / exp_vals.sum()
-    C[1:] = probs
+        C[1:] = 1.0 / (n_actions - 1)
 
     return C
 
@@ -86,5 +83,19 @@ def compute_directional_pellet_salience(pacman_x, pacman_y, traversable_position
 # In[ ]:
 
 
+class FireResetEnv(gym.Wrapper):
+    def __init__(self, env):
+        super().__init__(env)
+        assert env.unwrapped.get_action_meanings()[1] == "FIRE"
+        assert len(env.unwrapped.get_action_meanings()) >= 3
 
+    def reset(self, **kwargs):
+        self.env.reset(**kwargs)
+        obs, _, terminated, truncated, info = self.env.step(1)
+        if terminated or truncated:
+            obs, info = self.env.reset(**kwargs)
+        obs, _, terminated, truncated, info = self.env.step(2)
+        if terminated or truncated:
+            obs, info = self.env.reset(**kwargs)
+        return obs, info
 
